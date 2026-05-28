@@ -1,0 +1,14 @@
+# Örnek — kurallar gateway.enable() sırasında device.conf arayüz adlarıyla üretilir.
+
+table inet auto_vpn {
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		iifname "eth0" oifname "tun0" accept
+		iifname "tun0" oifname "eth0" ct state established,related accept
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "tun0" masquerade
+	}
+}

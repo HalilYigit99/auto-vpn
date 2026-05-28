@@ -1,0 +1,6 @@
+# Installed to /etc/systemd/network/15-auto-vpn-eth0.network when VPN is down (eth0 DHCP client).
+[Match]
+Name=eth0
+
+[Network]
+DHCP=ipv4

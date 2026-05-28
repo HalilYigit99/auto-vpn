@@ -1,0 +1,16 @@
+# Örnek — gerçek dosya gateway.enable() tarafından /etc/systemd/network/ altına yazılır.
+# Arayüz ve adres device.conf içindeki ETH_INTERFACE / GATEWAY_IPV4 değerlerinden gelir.
+
+[Match]
+Name=eth0
+
+[Network]
+Address=192.168.50.1/24
+IPv4Forwarding=yes
+DHCPServer=yes
+
+[DHCPServer]
+PoolOffset=100
+PoolSize=100
+EmitDNS=yes
+DNS=8.8.8.8

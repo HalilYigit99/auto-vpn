@@ -1,0 +1,23 @@
+[Unit]
+Description=Auto VPN on GSBWIFI (OpenConnect + Tailscale)
+Documentation=file://@INSTALL_ROOT@/README.md
+After=auto-vpn-eth0-cleanup.service network-online.target wpa_supplicant.service tailscaled.service
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=@INSTALL_ROOT@
+ExecStart=@INSTALL_ROOT@/.venv/bin/python -m auto_vpn
+Restart=always
+RestartSec=10
+RuntimeDirectory=auto-vpn
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=auto-vpn
+
+[Install]
+WantedBy=multi-user.target

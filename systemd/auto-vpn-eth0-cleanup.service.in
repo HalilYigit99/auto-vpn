@@ -1,0 +1,18 @@
+[Unit]
+Description=Reset LAN gateway after unclean auto-vpn shutdown
+Documentation=file://@INSTALL_ROOT@/README.md
+After=systemd-networkd.service
+Before=auto-vpn.service
+DefaultDependencies=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=@INSTALL_ROOT@
+ExecStart=@INSTALL_ROOT@/.venv/bin/python -m auto_vpn.gateway
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=auto-vpn-eth0-cleanup
+
+[Install]
+WantedBy=multi-user.target

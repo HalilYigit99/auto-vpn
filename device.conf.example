@@ -1,0 +1,8 @@
+# Cihaza özel ayarlar — kurulumda install.sh bunu device.conf olarak kaydeder.
+# Bu dosyayı kopyalamayın; sudo ./install.sh çalıştırın.
+
+TARGET_SSID=GSBWIFI
+WLAN_INTERFACE=wlan0
+ETH_INTERFACE=eth0
+TIMEZONE=Europe/Istanbul
+GATEWAY_IPV4=192.168.50.1

@@ -1,0 +1,24 @@
+# Gizli / yerel yapılandırma
+.env
+device.conf
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Pilot / çalışma zamanı
+pilot.log
+pilot.pid
+pilot.lock
+*.log
+
+# OS / editör
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
