@@ -65,6 +65,8 @@ def run() -> None:
                         vpn_session_active = True
                         log.info("VPN session established")
                         _on_vpn_session_active()
+                    else:
+                        gateway.ensure(vpn_interface_name() or "tun0")
                     time.sleep(config.CHECK_INTERVAL_SEC)
                     continue
 

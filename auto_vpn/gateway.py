@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 from auto_vpn.config import (
+    DRACUT_DEFAULT_MASK,
     ETH_INTERFACE,
     GATEWAY_IPV4,
     GATEWAY_NETWORK_DROPIN,
@@ -15,8 +16,9 @@ from auto_vpn.config import (
 
 log = logging.getLogger(__name__)
 
-# Eski kurulumlardan kalan sabit dosya adları
+# Eski kurulumlardan kalan dosya adları
 _LEGACY_DROPINS = (
+    Path(f"/etc/systemd/network/15-auto-vpn-{ETH_INTERFACE}.network"),
     Path("/etc/systemd/network/15-auto-vpn-eth0.network"),
     Path("/run/systemd/network/99-auto-vpn-eth0.network"),
 )
@@ -64,6 +66,27 @@ def _unmask_netplan_eth() -> None:
             continue
         path.unlink(missing_ok=True)
         log.info("Restored netplan profile (removed mask %s)", path)
+
+
+def _mask_dracut_default() -> None:
+    DRACUT_DEFAULT_MASK.parent.mkdir(parents=True, exist_ok=True)
+    if DRACUT_DEFAULT_MASK.is_symlink() and os.readlink(DRACUT_DEFAULT_MASK) == "/dev/null":
+        return
+    if DRACUT_DEFAULT_MASK.exists() and not DRACUT_DEFAULT_MASK.is_symlink():
+        log.warning("%s exists and is not our mask — leaving untouched", DRACUT_DEFAULT_MASK)
+        return
+    DRACUT_DEFAULT_MASK.symlink_to("/dev/null")
+    log.info("Masked dracut default profile: %s -> /dev/null", DRACUT_DEFAULT_MASK)
+
+
+def _unmask_dracut_default() -> None:
+    if not DRACUT_DEFAULT_MASK.is_symlink():
+        return
+    if os.readlink(DRACUT_DEFAULT_MASK) != "/dev/null":
+        log.warning("Not removing %s (unexpected symlink target)", DRACUT_DEFAULT_MASK)
+        return
+    DRACUT_DEFAULT_MASK.unlink(missing_ok=True)
+    log.info("Restored dracut default profile (removed mask %s)", DRACUT_DEFAULT_MASK)
 
 
 def _gateway_dropin_content() -> str:
@@ -219,6 +242,7 @@ def enable(tun_iface: str = "tun0") -> None:
     log.info("Enabling LAN gateway on %s -> %s (VPN)", ETH_INTERFACE, tun_iface)
     _set_forwarding(True)
     _mask_netplan_eth()
+    _mask_dracut_default()
     _write_gateway_dropin()
     _reconfigure_eth()
     _apply_nft(tun_iface)
@@ -265,6 +289,7 @@ def disable() -> None:
     for path in _LEGACY_DROPINS:
         path.unlink(missing_ok=True)
     _unmask_netplan_eth()
+    _unmask_dracut_default()
     _remove_legacy_dropins()
     _reconfigure_eth()
     _set_forwarding(False)
@@ -277,10 +302,23 @@ def disable() -> None:
     log.info("DHCP client mode restored on %s", ETH_INTERFACE)
 
 
+def ensure(tun_iface: str = "tun0") -> None:
+    """Re-apply LAN gateway if VPN is up but networkd profile drifted."""
+    if not is_enabled():
+        return
+    if _gateway_network_applied():
+        _ufw_enable_routing(tun_iface)
+        return
+    log.warning("LAN gateway state set but %s not configured — reapplying", ETH_INTERFACE)
+    enable(tun_iface)
+
+
 def _needs_boot_cleanup() -> bool:
     if GATEWAY_STATE_FILE.is_file():
         return True
     if GATEWAY_NETWORK_DROPIN.is_file() or NETPLAN_ETH0_MASK.is_symlink():
+        return True
+    if DRACUT_DEFAULT_MASK.is_symlink():
         return True
     return any(p.is_file() or p.is_symlink() for p in (*_LEGACY_DROPINS, _LEGACY_NETPLAN_MASK))
 

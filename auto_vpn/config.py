@@ -14,8 +14,10 @@ GATEWAY_IPV4 = _device.gateway_ipv4
 
 # eth0: VPN on -> LAN gateway; VPN off -> DHCP client (home router)
 GATEWAY_STATE_FILE = Path("/run/auto-vpn/eth-gateway")
-GATEWAY_NETWORK_DROPIN = Path(f"/etc/systemd/network/15-auto-vpn-{ETH_INTERFACE}.network")
+# zzzz-* sorts after 10-netplan and 15-auto-vpn; beats /run/zzzz-dracut-default.network
+GATEWAY_NETWORK_DROPIN = Path(f"/etc/systemd/network/zzzz-z-auto-vpn-{ETH_INTERFACE}.network")
 NETPLAN_ETH0_MASK = Path(f"/etc/systemd/network/10-netplan-{ETH_INTERFACE}.network")
+DRACUT_DEFAULT_MASK = Path("/etc/systemd/network/zzzz-dracut-default.network")
 LEGACY_GATEWAY_DROPIN = Path(f"/run/systemd/network/99-auto-vpn-{ETH_INTERFACE}.network")
 
 OPENCONNECT_BIN = "/usr/sbin/openconnect"
